@@ -2,7 +2,7 @@
 param(
     [string]$UnrealEditor,
     [string]$ProjectFile,
-    [ValidateRange(1, 3600)][int]$TimeoutSeconds = 60,
+    [ValidateRange(1, 3600)][int]$TimeoutSeconds = 90,
     [ValidateRange(1, 3600)][int]$ExamTimeoutSeconds = 20
 )
 
@@ -99,12 +99,17 @@ function Invoke-LoggedCase {
 }
 
 try {
+    $inputId=[guid]::NewGuid().ToString('N')
+    $InputShotDir=Join-Path $ProjectRoot ("Saved\Automation\Input-$inputId")
+    New-Item -ItemType Directory -Path $InputShotDir | Out-Null
+    $dll=Join-Path $ProjectRoot 'Binaries\Win64\UnrealEditor-KeMuSanTraining.dll'
+    $dllHash=(Get-FileHash -LiteralPath $dll).Hash
     $journey = Invoke-LoggedCase -Name 'input-chain-journey' `
-        -CaseArguments @('-test-input-chain', '-test-input-chain-exit') `
+        -CaseArguments @('-test-input-chain', '-test-input-chain-exit', '-traffic-scenario=empty',('-input-shot-dir='+(Quote-Argument $InputShotDir))) `
         -PassPattern '\[KeMuSanInputChain\] test_complete PASS(?:\s|$)' `
         -FailPattern '\[KeMuSanInputChain\][^\r\n]*\bFAIL\b' -CaseTimeoutSeconds $TimeoutSeconds
-    # Every step before the case25 summary must report its own PASS.
-    foreach ($step in 0..24) {
+    # Every native-input step before the case30 summary must report its own PASS.
+    foreach ($step in 0..29) {
         if ($journey.Text -notmatch "\[KeMuSanInputChain\] step${step}_[^\r\n]*\bPASS\b") {
             throw "[InputChain] Step $step PASS marker missing; inspect $($journey.Log)"
         }
@@ -118,7 +123,11 @@ try {
         $result.Text -split "`r?`n" | Where-Object { $_ -match '\[KeMuSanExamStart\]' } | ForEach-Object { Write-Host $_ }
         Write-Host "[ExamStart] $mode PASS; log: $($result.Log)"
     }
-    Write-Host '[Summary] Input journey and both exam starts PASS.'
+    $shot=Join-Path $InputShotDir 'native-crash.png'
+    if(-not(Test-Path -LiteralPath $shot -PathType Leaf)){throw 'Fresh native-crash screenshot missing'}
+    if((Get-FileHash -LiteralPath $dll).Hash -ne $dllHash){throw 'DLL changed during native-input verification'}
+    @{status='PASS';dll_sha256=$dllHash;test_id=$inputId;journey_log=$journey.Log;screenshot=$shot;scope='Native key journey, player collision dents, retained damage, F1 repair and both exam starts'} | ConvertTo-Json -Depth 3 | Set-Content (Join-Path $InputShotDir 'verification.json') -Encoding UTF8
+    Write-Host '[Summary] Input journey, native crash/repair and both exam starts PASS.'
     exit 0
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

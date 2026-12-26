@@ -33,7 +33,7 @@ try {
     if ($proc.ExitCode -ne 0) { throw "路线验证异常退出：$($proc.ExitCode)" }
     $text = Get-Content -LiteralPath $LogPath -Raw -Encoding UTF8
     if ($text -match 'Fatal error|Assertion failed|Unhandled Exception|\[KeMuSanRouteTest\][^\r\n]*\bFAIL\b') { throw "路线验证失败，日志：$LogPath" }
-    foreach ($marker in @('rebuild_resets_length','computed_mileage','samples_connected','tangents_continuous','projection_round_trip','return_flag_after_turn','pawn_ready','no_premature_turn_completion','left_turn_angle_unwrapped','turn_completes_on_return','complete')) {
+    foreach ($marker in @('rebuild_resets_length','computed_mileage','samples_connected','tangents_continuous','projection_round_trip','return_flag_after_turn','solid_player_lane_clearance','solid_truck_lane_clearance','solid_crossing_and_turn_openings','solid_parking_bays_clear','solid_curb_wheel_support','solid_sidewalk_wheel_support','solid_building_shell','pawn_ready','no_premature_turn_completion','left_turn_angle_unwrapped','turn_completes_on_return','complete')) {
         if ($text -notmatch "\[KeMuSanRouteTest\] $marker PASS") { throw "缺少路线验证完成项：$marker，日志：$LogPath" }
     }
     if (-not (Test-Path -LiteralPath $ScreenshotPath -PathType Leaf)) { throw "本次路线截图未生成：$ScreenshotPath" }

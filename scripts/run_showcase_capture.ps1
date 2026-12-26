@@ -103,7 +103,7 @@ New-Item -ItemType Directory -Force -Path $ShotRoot | Out-Null
 $beforeShots = @(Get-ChildItem -LiteralPath $ShotRoot -Filter '*.png' -File | Select-Object -ExpandProperty FullName)
 $startedAt = Get-Date
 try {
-    $capture = Invoke-LoggedCase -Name 'showcase-capture' -CaseArguments @('-capture-showcase') `
+    $capture = Invoke-LoggedCase -Name 'showcase-capture' -CaseArguments @('-capture-showcase', '-traffic-scenario=empty') `
         -PassPattern '\[KeMuSanShowcase\] capture_complete PASS(?:\s|$)' `
         -FailPattern '\[KeMuSanShowcase\][^\r\n]*\bFAIL\b' -CaseTimeoutSeconds $TimeoutSeconds
     $newShots = @(Get-ChildItem -LiteralPath $ShotRoot -Filter '*.png' -File |
